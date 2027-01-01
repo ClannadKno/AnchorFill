@@ -1,70 +1,85 @@
 # AnchorFill
 
-AnchorFill 在给定 token 预算内从可见历史中选择原文证据，再以入选片段为锚点，最多补入一处关系后继或事件接续。仓库包含选择器、冻结的 20 维评分权重、消融脚本和 MemoryAgentBench 本地评测入口。
+**What Should Be Recalled Together? Anchor-Guided Evidence Completion for Language Agents**
 
-## 安装
+A reader may see where someone works but miss where that employer is based. AnchorFill selects groups of passages under a memory budget, then checks whether the selected evidence supports one more step. It can add a missing relationship successor or a window near the next event. When the evidence is ambiguous, already present or too expensive, it keeps the initial selection.
 
-从仓库根目录执行。完整推理使用 Linux x86_64、Python 3.12 和一张支持 BF16 的 NVIDIA GPU。仅做 CPU 证据选择时，把下面的 `requirements-gpu.txt` 换为 `requirements.txt`，并去掉 `--weights`。
+The core returns source text, stable character offsets, a wrapped memory cost and an optional trace. It runs on a CPU with the Python standard library. Retrieval makes no model calls. A separate adapter can prepare one reader input per MemoryAgentBench question.
 
-```bash
-python3.12 -m venv .venv
-source .venv/bin/activate
-python -m pip install -r requirements-gpu.txt
+## Quickstart
+
+Use CPython 3.12. The commands below run from a source checkout in a fresh environment.
+
+```sh
+python -m venv .venv
+. .venv/bin/activate
+python -m pip install .
+anchorfill demo
+anchorfill retrieve examples/update.json --trace
+python examples/retrieve.py
 python -m unittest discover -s tests
-python -m anchorfill prepare --weights
 ```
 
-`prepare` 从 Hugging Face 下载并校验 [MemoryAgentBench](https://huggingface.co/datasets/ai-hyz/MemoryAgentBench) 和 [Qwen3-4B-Instruct-2507](https://huggingface.co/Qwen/Qwen3-4B-Instruct-2507)。数据放在 `data/`，模型放在 `models/Qwen3-4B-Instruct-2507/`。已有文件可通过 `--data` 和 `--model` 指定目录。无需克隆其他代码仓库或启动 API 服务。
+On Windows PowerShell, activate with `.\.venv\Scripts\Activate.ps1`. For an offline installation from the release assets, use `python -m pip install --no-index --no-deps anchorfill-0.1.0-py3-none-any.whl`. The synthetic demo requires no data, model files, account or network.
 
-## 运行
+```python
+from anchorfill import retrieve
 
-先用两道题检查 CPU 流程。去掉 `--limit` 和 `--task` 可运行全部 22 个任务。
-
-```bash
-bash scripts/run_main.sh --select-only --task factconsolidation_mh_6k --limit 2 --out runs/smoke
+history = (
+    "[1] The employer of Nola is Sable.\n"
+    "[2] The employer of Nola is Lumen.\n"
+    "[3] Lumen is in North Quay."
+)
+result = retrieve(
+    history, "Which district houses the employer where Nola works?",
+    budget=20, trace=True,
+)
+print(result.context)
+print(result.trace["decision"], result.tokens, result.budget)
 ```
 
-完整实验使用本地 vLLM 连续批处理，依次选择证据、生成回答和评分。主实验与消融可分别运行。
-
-```bash
-CUDA_VISIBLE_DEVICES=0 bash scripts/run_main.sh
-CUDA_VISIBLE_DEVICES=0 bash scripts/run_ablations.sh
+```text
+[2] The employer of Nola is Lumen.
+[3] Lumen is in North Quay.
+complete 13 20
 ```
 
-主实验输出到 `runs/main/`。消融输出到 `runs/ablations/`，含完整方法和下列六项单独关闭的条件。重复运行请用 `--out` 指定新目录。用 `--jobs` 设置 CPU 进程数，显存紧张时先降并发，例如 `--max-seqs 16`。
+The newer employer record costs 7 words. Recovery adds the location for a total of 13. In the harbor example the initial log ends before the rescue boat is lowered. The selector extends the right edge, moving from 4,365 to 5,982 of 6,000 words. Only the display collapses repeated log lines.
 
-| 条件 | 关闭的组件 |
-| --- | --- |
-| `no_multi_groups` | 多跳关系组 |
-| `no_order_groups` | 时序组，保留事件接续所需的锚点路线 |
-| `no_group_comparisons` | 组内删除、替换和单项比较 |
-| `no_marginal_coverage` | 按已有证据扣减重复覆盖收益 |
-| `no_relation_completion` | 初选后的关系补全 |
-| `no_event_continuation` | 初选后的事件接续 |
+**The demo counts whitespace-delimited words.** For exact billing, load a pinned local tokenizer with `anchorfill.tokenizers.load_tokenizer` or use the benchmark adapter. The CLI accepts a UTF-8 JSON object with `history`, `query` and optional `budget` from a file or `-`. Supply only history available before the question. To repeat queries on one prefix, use `Selector(history).retrieve(query, ...)`.
 
-默认 `historical` 使用随附的逐题预算，历史上限可能受原题选项长度影响。`--budget public` 只用可见历史和公开问题计价。
+## Reading the output
 
-`python -m anchorfill run` 支持其他对照。`--methods base full` 比较基础选择器和完整方法。`--suite extended` 包含额外的归一化、学习打分、版本过滤、位置对照和多种预算条件。`--suite factorial` 运行交叉消融，`--suite bm25` 对比 BM25、初选和完整方法。
+- `spans` records the selected intervals before delivery. `evidence` contains delivered passages in source order. The ID `35:69` refers to `history[35:69]`. IDs are local to that history.
+- `context` is the exact serialized evidence. `tokens` counts that evidence inside the memory wrapper. The complete reader prompt has a separate cost.
+- `trace` includes the initial intervals and cost, selected group IDs, soft target, decision, event mode and proposed interval on a successful addition. Pass `preset="initial"` to stop after the same learned selector. Other presets remove event logic, relation logic or just one completion step.
 
-```bash
-python -m anchorfill run --methods full no_relation_completion --budget public \
-  --task 'factconsolidation_mh_*' --out runs/public
-python -m anchorfill run --help
+## Paper guide
+
+| Paper topic | Code | What to inspect |
+| --- | --- | --- |
+| Section 3.2, initial selection | [Index](src/anchorfill/index.py), [selection](src/anchorfill/selection.py), [weights](src/anchorfill/weights.json) | Lexical postings, group utility and marginal coverage |
+| Section 3.3, event spacing | [Events](src/anchorfill/events.py) | Anchor agreement, projection and continuation |
+| Section 3.4, relation paths and recovery | [Relations](src/anchorfill/relations.py), [core](src/anchorfill/core.py) | Effective facts, reserved paths and the one-addition rule |
+| Budget and context | [Billing](src/anchorfill/budget.py), [adapter](src/anchorfill/mab/adapter.py) | Memory wrapper, public and historical caps, reader formatting |
+| Evaluation | [Projection](src/anchorfill/mab/projection.py), [scoring](src/anchorfill/mab/scoring.py) | Legal input, native metrics and macro denominators |
+
+## MemoryAgentBench
+
+Use the [pinned external source](https://github.com/HUST-AI-HYZ/MemoryAgentBench/tree/538026089d1a8a8eff05121d0db89b388f360eba) and the [separately distributed dataset](https://huggingface.co/datasets/ai-hyz/MemoryAgentBench/tree/7ea066982b140a19337e17e60d45d4076e042faf). No fetch runs on import. The [reproduction guide](docs/reproduction.md) gives the exact setup, reader settings, output caps, evaluation commands and decision schema.
+
+```sh
+python -m pip install -c configs/mab.txt ".[mab]"
+python -m anchorfill.mab verify --upstream "$MAB"
+python integrations/memoryagentbench/check.py --upstream "$MAB"
+python -m anchorfill.mab prepare --upstream "$MAB" --data "$DATA" \
+  --reader qwen35 --qwen35 "$Q35" --protocol public --limit 1 --output selection.jsonl
 ```
 
-## 分步复现与输出
+The public budget adds the empty wrapper cost to the smallest of the visible token count, 8,192 and eight times the public query length times the squared nonempty line count. The historical protocol uses a frozen per-question cap and the Qwen3 tokenizer. It is a separate comparison condition. See [method details](docs/method.md).
 
-可先在 CPU 上选择证据。下列校验适用于未筛题的历史预算主实验或六项主消融，逐条件比对全部 3,671 题的预算、实际 token 数、选区和模型输入摘要。只有 `infer` 需要本地模型权重和 GPU。
+## Verification and limits
 
-```bash
-bash scripts/run_main.sh --select-only --out runs/staged
-python scripts/verify_selection.py runs/staged
-CUDA_VISIBLE_DEVICES=0 python -m anchorfill infer --out runs/staged
-python -m anchorfill score --out runs/staged
-```
+The CPU release checks used CPython 3.12.13 on Windows. We compared 58 predetermined items across 22 configurations in four reader and budget settings. Source selections, delivered evidence, completion decisions, costs and reader input token digests matched in all 232 comparisons. In 16 comparisons a diagnostic confidence value differed from the archive by one floating-point step. It agreed with the original functions on the same machine and did not change a branch. A separate 108 comparisons covered six presets on seven synthetic and eleven sampled inputs.
 
-`selection.jsonl` 保存选区、实际 token 数和输入摘要，`predictions.jsonl` 保存生成结果，`scores.csv` 与 `summary.csv` 分别给出逐题和汇总分数。相同题目、相同输入只生成一次。汇总同时给出原生分和修正 ICL 数字标签格式的 `icl_label_v1`，`delta_vs_full` 为同题配对的后者差值。
-
-**计分范围**　3,271 题可本地评分。LongMemEval 的 300 题和 InfBench 摘要的 100 题需要外部裁判，标为 `external_judge_required` 并从均分分母排除。请同时查看 `total` 与 `scored`。不同 GPU 和推理库版本可能改变生成结果。
-
-[组件来源与许可](NOTICE.md)
+These checks cover sampled retrieval and prompt construction. The release checks did not run model inference, a full benchmark or external judging. No benchmark score is reported. The method uses English lexical rules and needs enough visible history to estimate event spacing. See [third-party notices](THIRD_PARTY_NOTICES.md) before using external assets.

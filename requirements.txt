@@ -1,7 +1,0 @@
-# Python 3.12. CPU selection, model and dataset preparation, local scoring.
-pyarrow==25.0.1
-numpy==2.2.6
-tokenizers==0.21.4
-huggingface-hub==0.36.2
-editdistance==0.8.1
-rank-bm25==0.2.2

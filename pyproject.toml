@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools==80.9.0", "wheel==0.45.1"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "anchorfill"
+version = "0.1.0"
+description = "Anchor-guided evidence completion for language agents"
+readme = "README.md"
+requires-python = ">=3.12"
+license = "MIT"
+license-files = ["LICENSE", "THIRD_PARTY_NOTICES.md"]
+dependencies = []
+
+[project.optional-dependencies]
+mab = ["tokenizers==0.22.2", "numpy==2.2.6", "editdistance==0.8.1", "pyarrow==25.0.1"]
+legacy = ["tokenizers==0.23.3", "numpy==2.2.6", "editdistance==0.8.1", "pyarrow==25.0.1"]
+reader = ["vllm==0.19.1", "transformers==5.5.4", "tokenizers==0.22.2"]
+legacy-reader = ["vllm==0.8.5", "transformers==5.20.2", "tokenizers==0.23.3"]
+
+[project.scripts]
+anchorfill = "anchorfill.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+anchorfill = ["weights.json"]
+"anchorfill.mab" = ["tasks.json", "history_caps.json"]

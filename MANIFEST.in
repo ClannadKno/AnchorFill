@@ -1,0 +1,7 @@
+include .gitignore .gitattributes CHANGELOG.md THIRD_PARTY_NOTICES.md
+recursive-include docs *.md
+recursive-include configs *.txt
+recursive-include examples *.py *.json
+recursive-include integrations *.py
+recursive-include tests *.py
+global-exclude *.pyc

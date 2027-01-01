@@ -1,5 +1,0 @@
--r requirements.txt
-# Single-GPU reader on Linux x86_64, Python 3.12.
-vllm==0.8.5
-transformers==4.51.3
-setuptools<81

@@ -1,0 +1,156 @@
+{
+  "detective_qa": {
+    "ability": "LRU",
+    "count": 71,
+    "output_tokens": 2000,
+    "paper": true,
+    "task": "DetectiveQA"
+  },
+  "eventqa_131072": {
+    "ability": "AR",
+    "count": 500,
+    "output_tokens": 40,
+    "paper": false,
+    "task": "EventQA"
+  },
+  "eventqa_65536": {
+    "ability": "AR",
+    "count": 500,
+    "output_tokens": 40,
+    "paper": false,
+    "task": "EventQA"
+  },
+  "eventqa_full": {
+    "ability": "AR",
+    "count": 500,
+    "output_tokens": 40,
+    "paper": true,
+    "task": "EventQA"
+  },
+  "factconsolidation_mh_262k": {
+    "ability": "SF",
+    "count": 100,
+    "output_tokens": 10,
+    "paper": true,
+    "task": "FC-MH"
+  },
+  "factconsolidation_mh_32k": {
+    "ability": "SF",
+    "count": 100,
+    "output_tokens": 10,
+    "paper": false,
+    "task": "FC-MH"
+  },
+  "factconsolidation_mh_64k": {
+    "ability": "SF",
+    "count": 100,
+    "output_tokens": 10,
+    "paper": false,
+    "task": "FC-MH"
+  },
+  "factconsolidation_mh_6k": {
+    "ability": "SF",
+    "count": 100,
+    "output_tokens": 10,
+    "paper": false,
+    "task": "FC-MH"
+  },
+  "factconsolidation_sh_262k": {
+    "ability": "SF",
+    "count": 100,
+    "output_tokens": 10,
+    "paper": true,
+    "task": "FC-SH"
+  },
+  "factconsolidation_sh_32k": {
+    "ability": "SF",
+    "count": 100,
+    "output_tokens": 10,
+    "paper": false,
+    "task": "FC-SH"
+  },
+  "factconsolidation_sh_64k": {
+    "ability": "SF",
+    "count": 100,
+    "output_tokens": 10,
+    "paper": false,
+    "task": "FC-SH"
+  },
+  "factconsolidation_sh_6k": {
+    "ability": "SF",
+    "count": 100,
+    "output_tokens": 10,
+    "paper": false,
+    "task": "FC-SH"
+  },
+  "icl_banking77_5900shot_balance": {
+    "ability": "TTL",
+    "count": 100,
+    "output_tokens": 20,
+    "paper": true,
+    "task": "MCC"
+  },
+  "icl_clinic150_7050shot_balance": {
+    "ability": "TTL",
+    "count": 100,
+    "output_tokens": 20,
+    "paper": true,
+    "task": "MCC"
+  },
+  "icl_nlu_8296shot_balance": {
+    "ability": "TTL",
+    "count": 100,
+    "output_tokens": 20,
+    "paper": true,
+    "task": "MCC"
+  },
+  "icl_trec_coarse_6600shot_balance": {
+    "ability": "TTL",
+    "count": 100,
+    "output_tokens": 20,
+    "paper": true,
+    "task": "MCC"
+  },
+  "icl_trec_fine_6400shot_balance": {
+    "ability": "TTL",
+    "count": 100,
+    "output_tokens": 20,
+    "paper": true,
+    "task": "MCC"
+  },
+  "infbench_sum_eng_shots2": {
+    "ability": "LRU",
+    "count": 100,
+    "output_tokens": 1200,
+    "paper": true,
+    "task": "summary"
+  },
+  "longmemeval_s*": {
+    "ability": "AR",
+    "count": 300,
+    "output_tokens": 50,
+    "paper": true,
+    "task": "S*"
+  },
+  "recsys_redial_full": {
+    "ability": "TTL",
+    "count": 200,
+    "output_tokens": 300,
+    "paper": true,
+    "task": "ReDial"
+  },
+  "ruler_qa1_197K": {
+    "ability": "AR",
+    "count": 100,
+    "output_tokens": 50,
+    "paper": true,
+    "task": "qa1"
+  },
+  "ruler_qa2_421K": {
+    "ability": "AR",
+    "count": 100,
+    "output_tokens": 50,
+    "paper": true,
+    "task": "qa2"
+  }
+}
